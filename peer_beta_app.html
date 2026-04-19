@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Peer-Group Beta Rechner</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #d1d5db;
+      --accent: #1d4ed8;
+      --accent-soft: #dbeafe;
+      --good: #065f46;
+      --good-soft: #d1fae5;
+      --warn: #92400e;
+      --warn-soft: #fef3c7;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    h1, h2, h3 { margin-top: 0; }
+    .subtitle {
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 20px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 8px 22px rgba(0,0,0,0.04);
+    }
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 760px;
+    }
+    th, td {
+      border-bottom: 1px solid #e5e7eb;
+      padding: 10px 8px;
+      text-align: left;
+      vertical-align: middle;
+    }
+    th {
+      background: #f9fafb;
+      font-size: 14px;
+    }
+    input[type="number"] {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      background: #fff;
+    }
+    .row-label {
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .primary {
+      background: var(--accent);
+      color: white;
+    }
+    .secondary {
+      background: #e5e7eb;
+      color: #111827;
+    }
+    .pill {
+      display: inline-block;
+      padding: 8px 10px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 14px;
+      margin-top: 8px;
+    }
+    .good {
+      background: var(--good-soft);
+      color: var(--good);
+    }
+    .warn {
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+    .metric {
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      background: #fbfdff;
+    }
+    .metric .label {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+    .metric .value {
+      font-size: 24px;
+      font-weight: 800;
+    }
+    .formula {
+      background: #f9fafb;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: "Courier New", monospace;
+      overflow-x: auto;
+      white-space: nowrap;
+      margin: 10px 0;
+    }
+    .small {
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .footer-note {
+      margin-top: 20px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    @media (max-width: 980px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Peer-Group Beta Rechner</h1>
+    <p class="subtitle">
+      Webapplikation gemäss Teilaufgabe 2c: Eingabe von bis zu 10 Peers, Berechnung des Asset-Betas der Peer-Group
+      (Mittelwert und Median) sowie Relevering auf die Zielkapitalstruktur des Zielunternehmens.
+    </p>
+
+    <div class="grid">
+      <div class="card">
+        <h2>1) Eingabe der Peer-Unternehmen</h2>
+        <p class="small">
+          Annahmen gemäss Aufgabenstellung: Für alle Peers gilt <strong>FK-Beta = 0</strong> und das <strong>Tax Shield ist unsicher</strong>.
+          Deshalb wird delevert mit
+          <strong>&beta;<sub>A</sub> = (E / (D + E)) &middot; &beta;<sub>E</sub> = &beta;<sub>E</sub> / (1 + D/E)</strong>.
+        </p>
+
+        <div class="table-wrap">
+          <table id="peerTable">
+            <thead>
+              <tr>
+                <th>Peer</th>
+                <th>Equity-Beta &beta;<sub>E</sub></th>
+                <th>Finanzierungsverhältnis D/E</th>
+                <th>Asset-Beta &beta;<sub>A</sub></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div class="actions">
+          <button class="primary" id="calculateBtn">Berechnen</button>
+          <button class="secondary" id="exampleBtn">Beispieldaten laden</button>
+          <button class="secondary" id="resetBtn">Zurücksetzen</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>2) Zielunternehmen</h2>
+        <label for="targetDE"><strong>Zielkapitalstruktur D/E</strong></label>
+        <input id="targetDE" type="number" step="0.0001" min="0" placeholder="z. B. 0.45" />
+
+        <div class="small" style="margin-top:10px;">
+          Relevering auf das Zielunternehmen unter derselben Annahme
+          <strong>(&beta;<sub>D</sub> = 0, unsicheres Tax Shield)</strong>:
+        </div>
+        <div class="formula">
+          &beta;<sub>E,target</sub> = &beta;<sub>A,peer group</sub> &middot; (1 + D/E)<sub>target</sub>
+        </div>
+
+        <h3>Ergebnisse</h3>
+        <div class="metric">
+          <div class="label">Peer-Group Asset-Beta (Mittelwert)</div>
+          <div class="value" id="meanAssetBeta">–</div>
+        </div>
+        <div class="metric">
+          <div class="label">Peer-Group Asset-Beta (Median)</div>
+          <div class="value" id="medianAssetBeta">–</div>
+        </div>
+        <div class="metric">
+          <div class="label">Hypothetisches Equity-Beta des Zielunternehmens auf Basis des Mittelwerts</div>
+          <div class="value" id="targetEquityMean">–</div>
+        </div>
+        <div class="metric">
+          <div class="label">Hypothetisches Equity-Beta des Zielunternehmens auf Basis des Medians</div>
+          <div class="value" id="targetEquityMedian">–</div>
+        </div>
+
+        <div id="status"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:20px;">
+      <h2>Verwendete finanzmathematische Logik</h2>
+      <p>
+        Unter den Annahmen von Teilaufgabe 2 gilt für die Peer-Unternehmen: <strong>FK-Beta = 0</strong> und das
+        <strong>Tax Shield ist unsicher</strong>. Damit ist das Asset-Beta der Peers der marktwertgewichtete Durchschnitt
+        aus Equity-Beta und Debt-Beta. Weil &beta;<sub>D</sub> = 0, ergibt sich:
+      </p>
+      <div class="formula">
+        &beta;<sub>A</sub> = (E / (D + E)) &middot; &beta;<sub>E</sub>
+        = &beta;<sub>E</sub> / (1 + D/E)
+      </div>
+      <p>
+        Das Asset-Beta der Peer-Group wird anschliessend als <strong>Mittelwert</strong> und <strong>Median</strong> der einzelnen Peer-Asset-Betas
+        bestimmt. Für das Zielunternehmen wird dieses Asset-Beta danach mit der Zielkapitalstruktur relevert:
+      </p>
+      <div class="formula">
+        &beta;<sub>E,target</sub> = &beta;<sub>A,peer group</sub> &middot; (1 + D/E)<sub>target</sub>
+      </div>
+      <p class="small">
+        Hinweis: Diese App verwendet bewusst <strong>keine Steueranpassung</strong> im Delevering/Relevering, da die Aufgabe für Teilaufgabe 2
+        ausdrücklich die Annahmen <strong>FK-Beta = 0</strong> und <strong>unsicheres Tax Shield</strong> vorgibt.
+      </p>
+    </div>
+
+    <p class="footer-note">
+      Tipp für die Abgabe: Den HTML-Code kannst du direkt als lauffähige Webapplikation einreichen oder kostenlos über GitHub Pages hosten.
+    </p>
+  </div>
+
+  <script>
+    const peerCount = 10;
+    const tbody = document.querySelector('#peerTable tbody');
+
+    function createRow(index) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="row-label">Peer ${index + 1}</td>
+        <td><input type="number" step="0.0001" min="0" class="equity-beta" placeholder="z. B. 1.25"></td>
+        <td><input type="number" step="0.0001" min="0" class="de-ratio" placeholder="z. B. 0.60"></td>
+        <td class="asset-beta-output">–</td>
+      `;
+      return tr;
+    }
+
+    function initTable() {
+      tbody.innerHTML = '';
+      for (let i = 0; i < peerCount; i++) {
+        tbody.appendChild(createRow(i));
+      }
+    }
+
+    function round(value, digits = 4) {
+      return Number(value).toFixed(digits);
+    }
+
+    function median(values) {
+      if (values.length === 0) return null;
+      const sorted = [...values].sort((a, b) => a - b);
+      const mid = Math.floor(sorted.length / 2);
+      return sorted.length % 2 === 0
+        ? (sorted[mid - 1] + sorted[mid]) / 2
+        : sorted[mid];
+    }
+
+    function setStatus(message, type = 'warn') {
+      const status = document.getElementById('status');
+      status.innerHTML = `<div class="pill ${type}">${message}</div>`;
+    }
+
+    function clearStatus() {
+      document.getElementById('status').innerHTML = '';
+    }
+
+    function calculate() {
+      clearStatus();
+      const rows = Array.from(tbody.querySelectorAll('tr'));
+      const assetBetas = [];
+
+      rows.forEach((row) => {
+        const betaEInput = row.querySelector('.equity-beta');
+        const deInput = row.querySelector('.de-ratio');
+        const outputCell = row.querySelector('.asset-beta-output');
+
+        const betaE = betaEInput.value === '' ? null : parseFloat(betaEInput.value);
+        const deRatio = deInput.value === '' ? null : parseFloat(deInput.value);
+
+        if (betaE !== null && deRatio !== null && betaE >= 0 && deRatio >= 0) {
+          const betaA = betaE / (1 + deRatio);
+          assetBetas.push(betaA);
+          outputCell.textContent = round(betaA);
+        } else {
+          outputCell.textContent = '–';
+        }
+      });
+
+      if (assetBetas.length === 0) {
+        document.getElementById('meanAssetBeta').textContent = '–';
+        document.getElementById('medianAssetBeta').textContent = '–';
+        document.getElementById('targetEquityMean').textContent = '–';
+        document.getElementById('targetEquityMedian').textContent = '–';
+        setStatus('Bitte mindestens einen vollständigen Peer mit Equity-Beta und D/E eingeben.', 'warn');
+        return;
+      }
+
+      const meanA = assetBetas.reduce((a, b) => a + b, 0) / assetBetas.length;
+      const medianA = median(assetBetas);
+
+      document.getElementById('meanAssetBeta').textContent = round(meanA);
+      document.getElementById('medianAssetBeta').textContent = round(medianA);
+
+      const targetDEraw = document.getElementById('targetDE').value;
+      if (targetDEraw === '') {
+        document.getElementById('targetEquityMean').textContent = '–';
+        document.getElementById('targetEquityMedian').textContent = '–';
+        setStatus('Asset-Betas wurden berechnet. Für das Relevering bitte zusätzlich die Zielkapitalstruktur D/E eingeben.', 'good');
+        return;
+      }
+
+      const targetDE = parseFloat(targetDEraw);
+      if (Number.isNaN(targetDE) || targetDE < 0) {
+        document.getElementById('targetEquityMean').textContent = '–';
+        document.getElementById('targetEquityMedian').textContent = '–';
+        setStatus('Die Zielkapitalstruktur D/E muss eine nichtnegative Zahl sein.', 'warn');
+        return;
+      }
+
+      const targetBetaFromMean = meanA * (1 + targetDE);
+      const targetBetaFromMedian = medianA * (1 + targetDE);
+
+      document.getElementById('targetEquityMean').textContent = round(targetBetaFromMean);
+      document.getElementById('targetEquityMedian').textContent = round(targetBetaFromMedian);
+      setStatus(`Berechnung erfolgreich mit ${assetBetas.length} gültigen Peer(s).`, 'good');
+    }
+
+    function loadExample() {
+      const example = [
+        [1.20, 0.30],
+        [1.35, 0.55],
+        [1.10, 0.25],
+        [1.50, 0.80],
+        [1.28, 0.40],
+        ['', ''],
+        ['', ''],
+        ['', ''],
+        ['', ''],
+        ['', '']
+      ];
+
+      const rows = Array.from(tbody.querySelectorAll('tr'));
+      rows.forEach((row, i) => {
+        const betaEInput = row.querySelector('.equity-beta');
+        const deInput = row.querySelector('.de-ratio');
+        betaEInput.value = example[i][0];
+        deInput.value = example[i][1];
+      });
+      document.getElementById('targetDE').value = 0.45;
+      calculate();
+    }
+
+    function resetAll() {
+      initTable();
+      document.getElementById('targetDE').value = '';
+      document.getElementById('meanAssetBeta').textContent = '–';
+      document.getElementById('medianAssetBeta').textContent = '–';
+      document.getElementById('targetEquityMean').textContent = '–';
+      document.getElementById('targetEquityMedian').textContent = '–';
+      clearStatus();
+    }
+
+    document.getElementById('calculateBtn').addEventListener('click', calculate);
+    document.getElementById('exampleBtn').addEventListener('click', loadExample);
+    document.getElementById('resetBtn').addEventListener('click', resetAll);
+
+    initTable();
+  </script>
+</body>
+</html>
